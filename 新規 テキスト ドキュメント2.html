@@ -1,0 +1,2682 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>生技のテストチャート</title>
+
+<style>
+:root {
+    --bg:#0b1220;
+    --panel:#152033;
+    --border:#304057;
+    --text:#e6edf7;
+    --muted:#94a3b8;
+    --blue:#38bdf8;
+    --green:#34d399;
+    --red:#fb7185;
+    --left:340px;
+}
+
+* {
+    box-sizing:border-box;
+}
+
+body {
+    margin:0;
+    padding:22px;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI","Meiryo",sans-serif;
+    font-size:13px;
+}
+
+h1 {
+    margin:0 0 20px;
+    color:var(--blue);
+    font-size:26px;
+}
+
+button,input,select {
+    font:inherit;
+    color:var(--text);
+    background:#1e293b;
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:9px 12px;
+    min-width:0;
+}
+
+button {
+    cursor:pointer;
+    white-space:nowrap;
+}
+
+button:hover {
+    border-color:var(--blue);
+    background:#263b54;
+}
+
+button:disabled {
+    opacity:.4;
+    cursor:default;
+}
+
+input:focus,select:focus {
+    outline:1px solid var(--blue);
+}
+
+.primary {
+    background:#0369a1;
+    border-color:#0284c7;
+    color:white;
+}
+
+.danger {
+    color:var(--red);
+}
+
+.muted {
+    color:var(--muted);
+}
+
+.panel {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px;
+    margin-bottom:14px;
+}
+
+.toolbar {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-bottom:14px;
+}
+
+.spacer {
+    flex:1;
+}
+
+.scroll {
+    overflow:auto;
+    max-height:78vh;
+    border:1px solid var(--border);
+    border-radius:7px;
+}
+
+#sheet {
+    position:relative;
+    width:max-content;
+    min-width:100%;
+}
+
+.row {
+    display:flex;
+    height:58px;
+    border-bottom:1px solid var(--border);
+}
+
+.head {
+    position:sticky;
+    top:0;
+    height:48px;
+    background:#1e293b;
+    z-index:20;
+}
+
+.left-area {
+    display:grid;
+    grid-template-columns:36px minmax(0,1fr) 110px;
+    width:var(--left);
+    flex-shrink:0;
+    position:sticky;
+    left:0;
+    background:#172235;
+    border-right:2px solid #41556f;
+    z-index:10;
+}
+
+.head .left-area {
+    background:#1e293b;
+    z-index:25;
+}
+
+.left-cell {
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:5px;
+    min-width:0;
+    border-right:1px solid #29394d;
+}
+
+.head .left-cell {
+    color:var(--muted);
+    font-size:12px;
+    font-weight:bold;
+}
+
+.left-cell input {
+    width:100%;
+    background:#101a2a;
+    padding:8px 6px;
+    font-size:12px;
+}
+
+.number {
+    color:var(--muted);
+    cursor:pointer;
+}
+
+.number:hover {
+    color:var(--blue);
+}
+
+.selected .left-area {
+    box-shadow:inset 3px 0 var(--blue);
+}
+
+.track {
+    position:relative;
+    flex-shrink:0;
+    overflow:hidden;
+}
+
+.days {
+    display:flex;
+}
+
+.day {
+    flex-shrink:0;
+    text-align:center;
+    padding-top:7px;
+    border-right:1px solid var(--border);
+    color:var(--muted);
+    font-size:12px;
+}
+
+.day small {
+    display:block;
+    margin-top:3px;
+    font-size:10px;
+}
+
+.sunday {
+    color:#fb7185;
+}
+
+.saturday {
+    color:#38bdf8;
+}
+
+.weekend {
+    background:#ffffff08;
+}
+
+.cell {
+    position:absolute;
+    top:0;
+    bottom:0;
+    border-right:1px solid #29374a;
+    pointer-events:none;
+}
+
+.today-cell {
+    background:#38bdf815;
+}
+
+.today-line {
+    position:absolute;
+    top:0;
+    bottom:0;
+    width:2px;
+    background:#fb7185;
+    z-index:5;
+    pointer-events:none;
+}
+
+/* =================================
+   ガントチャートのバー
+================================= */
+
+.bar {
+    position:absolute;
+    top:12px;
+    height:34px;
+    border-radius:6px;
+    cursor:grab;
+    user-select:none;
+    touch-action:none;
+    z-index:3;
+    box-shadow:0 3px 6px #0004;
+}
+
+.bar:hover {
+    outline:1px solid #ffffff99;
+}
+
+.bar:active {
+    cursor:grabbing;
+}
+
+/* 進捗率の重ねバー */
+
+.bar-fill {
+    position:absolute;
+    top:0;
+    bottom:0;
+    left:0;
+    border-radius:6px;
+    pointer-events:none;
+}
+
+/* バー中央の文字 */
+
+.bar-text {
+    position:absolute;
+    inset:0;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    font-size:11px;
+    font-weight:bold;
+    white-space:nowrap;
+    overflow:hidden;
+    pointer-events:none;
+    text-shadow:0 1px 3px #0008;
+}
+
+/* 開始日・終了日の変更ハンドル */
+
+.handle {
+    position:absolute;
+    top:0;
+    bottom:0;
+    width:8px;
+    cursor:ew-resize;
+    background:#ffffff30;
+    z-index:6;
+    touch-action:none;
+}
+
+.handle:hover {
+    background:#ffffff90;
+}
+
+.handle.left {
+    left:0;
+    border-radius:6px 0 0 6px;
+}
+
+.handle.right {
+    right:0;
+    border-radius:0 6px 6px 0;
+}
+
+/* 進捗率を変更する白いつまみ */
+
+.progress-knob {
+    position:absolute;
+    top:8px;
+    width:12px;
+    height:18px;
+    background:#ffffff;
+    border-radius:3px;
+    transform:translateX(-50%);
+    box-shadow:0 1px 6px #0009;
+    cursor:ew-resize;
+    z-index:8;
+    touch-action:none;
+}
+
+.progress-knob:hover,
+.progress-knob:focus {
+    background:#e0f2fe;
+    outline:2px solid #38bdf8;
+}
+
+.progress-knob::after {
+    content:"";
+    position:absolute;
+    width:2px;
+    height:9px;
+    background:#64748b;
+    top:4px;
+    left:5px;
+}
+
+/* ドラッグ中の進捗率表示 */
+
+.progress-tooltip {
+    position:absolute;
+    top:0;
+    transform:translate(-50%,-100%);
+    background:#f8fafc;
+    color:#0f172a;
+    padding:4px 8px;
+    border-radius:5px;
+    font-weight:bold;
+    font-size:11px;
+    white-space:nowrap;
+    pointer-events:none;
+    z-index:12;
+    display:none;
+}
+
+.bar.dragging .progress-tooltip {
+    display:block;
+}
+
+#selectedInfo {
+    color:var(--blue);
+    margin-bottom:12px;
+}
+
+#saveError {
+    color:var(--red);
+    font-size:12px;
+    margin-top:10px;
+}
+
+@media(max-width:800px) {
+
+    body {
+        padding:10px;
+    }
+
+    h1 {
+        font-size:22px;
+    }
+
+    :root {
+        --left:260px;
+    }
+
+    .left-area {
+        grid-template-columns:30px minmax(0,1fr) 80px;
+    }
+
+    .left-cell {
+        padding:3px;
+    }
+}
+
+@media print {
+
+    @page {
+        size:A3 landscape;
+        margin:8mm;
+    }
+
+    body {
+        padding:0;
+        background:white;
+        color:black;
+    }
+
+    .toolbar,#editPanel,#saveError,
+    .progress-knob,.handle,.progress-tooltip {
+        display:none;
+    }
+
+    .scroll {
+        overflow:visible;
+        max-height:none;
+    }
+
+    .left-area,.head {
+        position:static;
+    }
+
+    * {
+        print-color-adjust:exact;
+        -webkit-print-color-adjust:exact;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>生技のテストチャート</h1>
+
+<section class="panel">
+
+    <div class="toolbar">
+
+        <button class="primary" id="add">
+            ＋ タスク追加
+        </button>
+
+        <button id="prev">◀</button>
+
+        <button id="month"></button>
+
+        <button id="next">▶</button>
+
+        <button id="today">今日</button>
+
+        <select id="zoom">
+
+            <option value="24">
+                縮小表示
+            </option>
+
+            <option value="36" selected>
+                標準表示
+            </option>
+
+            <option value="52">
+                拡大表示
+            </option>
+
+        </select>
+
+        <div class="spacer"></div>
+
+        <button id="undo">
+            ↶ 元に戻す
+        </button>
+
+        <button id="export">
+            CSV出力
+        </button>
+
+        <button id="import">
+            CSV取込
+        </button>
+
+        <button onclick="window.print()">
+            印刷
+        </button>
+
+    </div>
+
+    <div class="toolbar">
+
+        <input id="search"
+            placeholder="タスク名・担当者を検索">
+
+        <select id="ownerFilter">
+
+            <option value="">
+                全担当者
+            </option>
+
+        </select>
+
+        <select id="statusFilter">
+
+            <option value="all">全ステータス</option>
+
+            <option value="waiting">未着手</option>
+
+            <option value="active">進行中</option>
+
+            <option value="complete">完了</option>
+
+            <option value="late">期限超過</option>
+
+        </select>
+
+        <button id="clearFilter">
+            絞り込み解除
+        </button>
+
+        <div class="spacer"></div>
+
+        <span id="visibleCount" class="muted"></span>
+
+    </div>
+
+    <input type="file"
+        id="csvFile"
+        accept=".csv"
+        hidden>
+
+    <div class="scroll" id="scroll">
+
+        <div id="sheet"></div>
+
+    </div>
+
+    <div id="saveError" hidden></div>
+
+</section>
+
+<section class="panel" id="editPanel"></section>
+
+<script>
+
+// =================================
+// 基本設定
+// =================================
+
+const $ = id => document.getElementById(id);
+
+const DAY = 86400000;
+
+const now = new Date();
+
+const BASE = Date.UTC(
+    now.getFullYear(),
+    now.getMonth(),
+    1
+);
+
+// 以前のバージョンと同じ保存先
+
+const STORAGE_KEY = "smartProjectGanttV20";
+
+const clone = x =>
+    JSON.parse(JSON.stringify(x));
+
+const clamp = (n,min,max) =>
+    Math.max(min,Math.min(max,n));
+
+const initialTasks = [
+
+    {
+        id:1,
+        name:"要件定義",
+        owner:"担当A",
+        s:0,
+        e:4,
+        p:100
+    },
+
+    {
+        id:2,
+        name:"データ収集",
+        owner:"担当B",
+        s:2,
+        e:8,
+        p:100
+    },
+
+    {
+        id:3,
+        name:"システム設計",
+        owner:"担当A",
+        s:5,
+        e:12,
+        p:70
+    },
+
+    {
+        id:4,
+        name:"アプリ開発",
+        owner:"担当C",
+        s:8,
+        e:19,
+        p:35
+    },
+
+    {
+        id:5,
+        name:"動作確認",
+        owner:"担当B",
+        s:17,
+        e:24,
+        p:40
+    },
+
+    {
+        id:6,
+        name:"部内展開",
+        owner:"全員",
+        s:23,
+        e:29,
+        p:0
+    }
+
+];
+
+let tasks = clone(initialTasks);
+
+let history = [];
+
+let selected = 3;
+
+let monthOffset = 0;
+
+let dayWidth = 36;
+
+let drag = null;
+
+
+// =================================
+// 日付処理
+// =================================
+
+function dateOf(n) {
+
+    return new Date(BASE+n*DAY);
+
+}
+
+function iso(n) {
+
+    return dateOf(n)
+        .toISOString()
+        .slice(0,10);
+
+}
+
+function dayNum(s) {
+
+    return Math.round(
+
+        (Date.parse(s+"T00:00:00Z")-BASE)/DAY
+
+    );
+
+}
+
+function validDate(s) {
+
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+        return false;
+    }
+
+    const n = dayNum(s);
+
+    return Number.isFinite(n) && iso(n)===s;
+
+}
+
+function todayNum() {
+
+    const d = new Date();
+
+    return Math.round(
+
+        (
+            Date.UTC(
+                d.getFullYear(),
+                d.getMonth(),
+                d.getDate()
+            )-BASE
+        )/DAY
+
+    );
+
+}
+
+function range() {
+
+    const d = new Date(BASE);
+
+    const first = Date.UTC(
+
+        d.getUTCFullYear(),
+
+        d.getUTCMonth()+monthOffset,
+
+        1
+
+    );
+
+    const next = Date.UTC(
+
+        d.getUTCFullYear(),
+
+        d.getUTCMonth()+monthOffset+1,
+
+        1
+
+    );
+
+    return {
+
+        start:Math.round((first-BASE)/DAY),
+
+        count:Math.round((next-first)/DAY),
+
+        month:new Date(first)
+
+    };
+
+}
+
+function esc(s) {
+
+    return String(s??"").replace(
+
+        /[&<>"']/g,
+
+        c=>({
+
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+
+        })[c]
+
+    );
+
+}
+
+
+// =================================
+// 保存・復元
+// =================================
+
+function save() {
+
+    try {
+
+        const data = tasks.map(t=>({
+
+            id:t.id,
+
+            name:t.name,
+
+            owner:t.owner,
+
+            startDate:iso(t.s),
+
+            endDate:iso(t.e),
+
+            p:t.p
+
+        }));
+
+        localStorage.setItem(
+
+            STORAGE_KEY,
+
+            JSON.stringify(data)
+
+        );
+
+        $("saveError").hidden = true;
+
+    } catch {
+
+        $("saveError").hidden = false;
+
+        $("saveError").textContent =
+
+            "自動保存に失敗しました。CSV出力で保存してください。";
+
+    }
+
+}
+
+function load() {
+
+    try {
+
+        const raw = localStorage.getItem(
+            STORAGE_KEY
+        );
+
+        if(!raw) return;
+
+        const data = JSON.parse(raw);
+
+        if(!Array.isArray(data)) {
+
+            throw new Error("保存データ不正");
+
+        }
+
+        const ids = new Set();
+
+        const restored = data.map(t=>{
+
+            if(
+
+                !Number.isInteger(t.id) ||
+
+                ids.has(t.id) ||
+
+                typeof t.name!=="string" ||
+
+                typeof t.owner!=="string" ||
+
+                !validDate(t.startDate) ||
+
+                !validDate(t.endDate) ||
+
+                t.endDate<t.startDate ||
+
+                !Number.isFinite(t.p) ||
+
+                t.p<0 ||
+
+                t.p>100
+
+            ) {
+
+                throw new Error("保存データ不正");
+
+            }
+
+            ids.add(t.id);
+
+            return {
+
+                id:t.id,
+
+                name:t.name,
+
+                owner:t.owner,
+
+                s:dayNum(t.startDate),
+
+                e:dayNum(t.endDate),
+
+                p:t.p
+
+            };
+
+        });
+
+        tasks = restored;
+
+    } catch {
+
+        $("saveError").hidden = false;
+
+        $("saveError").textContent =
+
+            "保存データの復元に失敗しました。";
+
+    }
+
+}
+
+function remember() {
+
+    history.push(clone(tasks));
+
+    if(history.length>50) {
+
+        history.shift();
+
+    }
+
+}
+
+function commit() {
+
+    save();
+
+    render();
+
+}
+
+
+// =================================
+// タスク状態・バーの色
+// =================================
+
+function taskState(t) {
+
+    if(t.p===100) return "complete";
+
+    if(t.e<todayNum()) return "late";
+
+    if(t.p===0) return "waiting";
+
+    return "active";
+
+}
+
+function barColor(t) {
+
+    const state = taskState(t);
+
+    if(state==="complete") {
+
+        return {
+            base:"#047857",
+            fill:"#45b69c"
+        };
+
+    }
+
+    if(state==="late") {
+
+        return {
+            base:"#881337",
+            fill:"#fb7185"
+        };
+
+    }
+
+    if(state==="waiting") {
+
+        return {
+            base:"#475569",
+            fill:"#94a3b8"
+        };
+
+    }
+
+    return {
+        base:"#2459c4",
+        fill:"#6796f2"
+    };
+
+}
+
+function nextId() {
+
+    return Math.max(
+
+        0,...tasks.map(t=>t.id)
+
+    )+1;
+
+}
+
+
+// =================================
+// 検索・絞り込み
+// =================================
+
+function updateOwners() {
+
+    const previous = $("ownerFilter").value;
+
+    const owners = [
+
+        ...new Set(
+
+            tasks.map(t=>t.owner)
+                .filter(Boolean)
+
+        )
+
+    ].sort();
+
+    $("ownerFilter").innerHTML =
+
+        '<option value="">全担当者</option>'+
+
+        owners.map(o=>`
+
+            <option value="${esc(o)}">
+
+                ${esc(o)}
+
+            </option>
+
+        `).join("");
+
+    if(owners.includes(previous)) {
+
+        $("ownerFilter").value = previous;
+
+    }
+
+}
+
+function filteredTasks() {
+
+    const search = $("search")
+        .value.trim().toLowerCase();
+
+    const owner = $("ownerFilter").value;
+
+    const state = $("statusFilter").value;
+
+    return tasks.filter(t=>
+
+        (!search ||
+
+            (t.name+" "+t.owner)
+                .toLowerCase()
+                .includes(search)) &&
+
+        (!owner || t.owner===owner) &&
+
+        (state==="all" || taskState(t)===state)
+
+    );
+
+}
+
+function clearFilter() {
+
+    $("search").value = "";
+
+    $("ownerFilter").value = "";
+
+    $("statusFilter").value = "all";
+
+}
+
+$("search").oninput = render;
+
+$("ownerFilter").onchange = render;
+
+$("statusFilter").onchange = render;
+
+$("clearFilter").onclick = ()=>{
+
+    clearFilter();
+
+    render();
+
+};
+
+
+// =================================
+// バーの位置・進捗率を描画
+// =================================
+
+function paintBar(bar,t) {
+
+    const r = range();
+
+    const a = Math.max(r.start,t.s);
+
+    const b = Math.min(
+
+        r.start+r.count-1,
+
+        t.e
+
+    );
+
+    const visibleDays = b-a+1;
+
+    if(visibleDays<=0) {
+
+        bar.style.visibility = "hidden";
+
+        return;
+
+    }
+
+    bar.style.visibility = "visible";
+
+    const totalDays = t.e-t.s+1;
+
+    const doneDays = totalDays*t.p/100;
+
+    const visibleDone = clamp(
+
+        doneDays-(a-t.s),
+
+        0,
+
+        visibleDays
+
+    );
+
+    const visibleProgress =
+
+        visibleDone/visibleDays*100;
+
+    const width = visibleDays*dayWidth-3;
+
+    const colors = barColor(t);
+
+    bar.style.left =
+
+        (a-r.start)*dayWidth+"px";
+
+    bar.style.width = width+"px";
+
+    bar.style.background = colors.base;
+
+    const fill = bar.querySelector(".bar-fill");
+
+    fill.style.width = visibleProgress+"%";
+
+    fill.style.background = colors.fill;
+
+    const text = bar.querySelector(".bar-text");
+
+    text.textContent = t.name+"　"+t.p+"%";
+
+    const knob = bar.querySelector(".progress-knob");
+
+    // 白いつまみと期間変更ハンドルの重なりを防止
+
+    const margin = Math.min(13,width/2);
+
+    const knobX = clamp(
+
+        visibleProgress/100*width,
+
+        margin,
+
+        width-margin
+
+    );
+
+    knob.style.left = knobX+"px";
+
+    knob.setAttribute("aria-valuenow",t.p);
+
+    knob.title = "進捗率："+t.p+"%";
+
+    const tooltip = bar.querySelector(
+
+        ".progress-tooltip"
+
+    );
+
+    tooltip.textContent = t.p+"%";
+
+    tooltip.style.left = knobX+"px";
+
+    bar.querySelector(".handle.left").style.display =
+
+        a===t.s?"":"none";
+
+    bar.querySelector(".handle.right").style.display =
+
+        b===t.e?"":"none";
+
+    bar.title =
+
+        t.name+"\n"+
+
+        "担当："+t.owner+"\n"+
+
+        iso(t.s)+" ～ "+iso(t.e)+"\n"+
+
+        "進捗："+t.p+"%";
+
+}
+
+
+// =================================
+// ガントチャート全体の描画
+// =================================
+
+function render() {
+
+    updateOwners();
+
+    const r = range();
+
+    const start = r.start;
+
+    const count = r.count;
+
+    const today = todayNum();
+
+    const trackWidth = count*dayWidth;
+
+    const visible = filteredTasks();
+
+    $("visibleCount").textContent =
+
+        visible.length+" / "+tasks.length+"件";
+
+    $("undo").disabled = history.length===0;
+
+    $("month").textContent =
+
+        r.month.getUTCFullYear()+"年 "+
+
+        (r.month.getUTCMonth()+1)+"月";
+
+    const weekdays = [
+
+        "日","月","火","水","木","金","土"
+
+    ];
+
+    let html = `
+
+        <div class="row head">
+
+            <div class="left-area">
+
+                <div class="left-cell">No.</div>
+
+                <div class="left-cell">タスク名</div>
+
+                <div class="left-cell">担当者</div>
+
+            </div>
+
+            <div class="track days"
+                style="width:${trackWidth}px">
+
+    `;
+
+    for(let i=0;i<count;i++) {
+
+        const wd = dateOf(start+i).getUTCDay();
+
+        html += `
+
+            <div class="day
+
+                ${wd===0?"sunday weekend":""}
+
+                ${wd===6?"saturday weekend":""}
+
+                ${start+i===today?"today-cell":""}"
+
+                style="width:${dayWidth}px">
+
+                ${i+1}
+
+                <small>${weekdays[wd]}</small>
+
+            </div>
+
+        `;
+
+    }
+
+    html += "</div></div>";
+
+    for(const t of visible) {
+
+        const index = tasks.findIndex(
+
+            x=>x.id===t.id
+
+        )+1;
+
+        html += `
+
+            <div class="row
+
+                ${selected===t.id?"selected":""}"
+
+                data-row="${t.id}">
+
+                <div class="left-area">
+
+                    <div class="left-cell number"
+
+                        data-select="${t.id}">
+
+                        ${taskState(t)==="late"
+                            ?"⚠":index}
+
+                    </div>
+
+                    <div class="left-cell">
+
+                        <input
+
+                            data-id="${t.id}"
+
+                            data-field="name"
+
+                            aria-label="タスク名"
+
+                            value="${esc(t.name)}">
+
+                    </div>
+
+                    <div class="left-cell">
+
+                        <input
+
+                            data-id="${t.id}"
+
+                            data-field="owner"
+
+                            aria-label="担当者"
+
+                            value="${esc(t.owner)}"
+
+                            placeholder="担当者">
+
+                    </div>
+
+                </div>
+
+                <div class="track"
+
+                    style="width:${trackWidth}px">
+
+        `;
+
+        for(let i=0;i<count;i++) {
+
+            const wd = dateOf(start+i).getUTCDay();
+
+            html += `
+
+                <div class="cell
+
+                    ${[0,6].includes(wd)?"weekend":""}
+
+                    ${start+i===today?"today-cell":""}"
+
+                    style="
+
+                        left:${i*dayWidth}px;
+
+                        width:${dayWidth}px;
+
+                    ">
+
+                </div>
+
+            `;
+
+        }
+
+        if(today>=start && today<start+count) {
+
+            html += `
+
+                <div class="today-line"
+
+                    style="left:${
+                        (today-start)*dayWidth+
+                        dayWidth/2
+                    }px">
+
+                </div>
+
+            `;
+
+        }
+
+        const a = Math.max(start,t.s);
+
+        const b = Math.min(start+count-1,t.e);
+
+        if(b>=a) {
+
+            html += `
+
+                <div class="bar"
+
+                    data-bar="${t.id}">
+
+                    <div class="bar-fill"></div>
+
+                    <div class="bar-text"></div>
+
+                    <div class="handle left"
+
+                        data-mode="left"
+
+                        title="開始日を変更">
+
+                    </div>
+
+                    <div class="handle right"
+
+                        data-mode="right"
+
+                        title="終了日を変更">
+
+                    </div>
+
+                    <div class="progress-knob"
+
+                        data-mode="progress"
+
+                        role="slider"
+
+                        tabindex="0"
+
+                        aria-label="${esc(t.name)}の進捗率"
+
+                        aria-valuemin="0"
+
+                        aria-valuemax="100"
+
+                        aria-valuenow="${t.p}">
+
+                    </div>
+
+                    <div class="progress-tooltip">
+
+                        ${t.p}%
+
+                    </div>
+
+                </div>
+
+            `;
+
+        }
+
+        html += "</div></div>";
+
+    }
+
+    if(!visible.length) {
+
+        html += `
+
+            <div style="padding:30px;color:#94a3b8">
+
+                該当するタスクがありません。
+
+            </div>
+
+        `;
+
+    }
+
+    $("sheet").innerHTML = html;
+
+    const leftWidth = parseFloat(
+
+        getComputedStyle(document.documentElement)
+
+            .getPropertyValue("--left")
+
+    );
+
+    $("sheet").style.minWidth =
+
+        (leftWidth+trackWidth)+"px";
+
+    // 各バーを描画
+
+    $("sheet").querySelectorAll(".bar")
+
+        .forEach(bar=>{
+
+            const task = tasks.find(
+
+                t=>t.id===Number(bar.dataset.bar)
+
+            );
+
+            if(task) paintBar(bar,task);
+
+        });
+
+    renderEditor();
+
+}
+
+
+// =================================
+// タスク名・担当者の直接入力
+// =================================
+
+$("sheet").addEventListener("change",event=>{
+
+    const input = event.target;
+
+    const field = input.dataset.field;
+
+    if(!["name","owner"].includes(field)) {
+
+        return;
+
+    }
+
+    const task = tasks.find(
+
+        t=>t.id===Number(input.dataset.id)
+
+    );
+
+    if(!task) return;
+
+    const value = input.value;
+
+    if(field==="name" && !value.trim()) {
+
+        input.value = task.name;
+
+        return;
+
+    }
+
+    if(value===task[field]) return;
+
+    remember();
+
+    task[field] = value;
+
+    selected = task.id;
+
+    commit();
+
+});
+
+$("sheet").addEventListener("keydown",event=>{
+
+    if(
+
+        event.key==="Enter" &&
+
+        event.target.matches("input")
+
+    ) {
+
+        event.preventDefault();
+
+        event.target.blur();
+
+    }
+
+});
+
+$("sheet").addEventListener("click",event=>{
+
+    const el = event.target.closest(
+
+        "[data-select]"
+
+    );
+
+    if(el) {
+
+        selected = Number(el.dataset.select);
+
+        render();
+
+    }
+
+});
+
+
+// =================================
+// ドラッグ操作開始
+// =================================
+
+$("sheet").addEventListener("pointerdown",event=>{
+
+    if(drag) return;
+
+    const bar = event.target.closest(".bar");
+
+    if(!bar) return;
+
+    if(
+
+        event.pointerType==="mouse" &&
+
+        event.button!==0
+
+    ) return;
+
+    event.preventDefault();
+
+    const task = tasks.find(
+
+        t=>t.id===Number(bar.dataset.bar)
+
+    );
+
+    if(!task) return;
+
+    selected = task.id;
+
+    drag = {
+
+        task,
+
+        snapshot:clone(tasks),
+
+        x:event.clientX,
+
+        scrollLeft:$("scroll").scrollLeft,
+
+        s:task.s,
+
+        e:task.e,
+
+        p:task.p,
+
+        mode:event.target.dataset.mode||"move",
+
+        bar,
+
+        pointerId:event.pointerId,
+
+        fullWidth:(task.e-task.s+1)*dayWidth-3
+
+    };
+
+    bar.setPointerCapture(event.pointerId);
+
+    if(drag.mode==="progress") {
+
+        bar.classList.add("dragging");
+
+    }
+
+    $("sheet").querySelectorAll("[data-row]")
+
+        .forEach(row=>{
+
+            row.classList.toggle(
+
+                "selected",
+
+                Number(row.dataset.row)===selected
+
+            );
+
+        });
+
+    renderEditor();
+
+});
+
+
+// =================================
+// ドラッグ中の処理
+// =================================
+
+$("sheet").addEventListener("pointermove",event=>{
+
+    if(
+
+        !drag ||
+
+        event.pointerId!==drag.pointerId
+
+    ) return;
+
+    const pixels =
+
+        event.clientX-drag.x+
+
+        $("scroll").scrollLeft-drag.scrollLeft;
+
+    const delta = Math.round(pixels/dayWidth);
+
+    const t = drag.task;
+
+    if(drag.mode==="progress") {
+
+        // 進捗率だけを変更する
+        // 日程には影響しない
+
+        const percentage =
+
+            drag.p+
+
+            pixels/Math.max(1,drag.fullWidth)*100;
+
+        t.p = clamp(
+
+            Math.round(percentage),
+
+            0,
+
+            100
+
+        );
+
+    } else if(drag.mode==="left") {
+
+        // 開始日の変更
+
+        t.s = Math.min(
+
+            drag.e,
+
+            drag.s+delta
+
+        );
+
+    } else if(drag.mode==="right") {
+
+        // 終了日の変更
+
+        t.e = Math.max(
+
+            drag.s,
+
+            drag.e+delta
+
+        );
+
+    } else {
+
+        // バー全体を移動
+
+        t.s = drag.s+delta;
+
+        t.e = drag.e+delta;
+
+    }
+
+    paintBar(drag.bar,t);
+
+    if($("selectedInfo")) {
+
+        $("selectedInfo").textContent =
+
+            "選択中："+t.name+
+
+            " ／ "+(t.e-t.s+1)+"日間"+
+
+            " ／ 進捗 "+t.p+"%";
+
+    }
+
+});
+
+
+// =================================
+// ドラッグ終了
+// =================================
+
+function finishDrag(event) {
+
+    if(
+
+        !drag ||
+
+        event.pointerId!==drag.pointerId
+
+    ) return;
+
+    const changed =
+
+        drag.task.s!==drag.s ||
+
+        drag.task.e!==drag.e ||
+
+        drag.task.p!==drag.p;
+
+    if(event.type==="pointercancel") {
+
+        drag.task.s = drag.s;
+
+        drag.task.e = drag.e;
+
+        drag.task.p = drag.p;
+
+    } else if(changed) {
+
+        history.push(drag.snapshot);
+
+        if(history.length>50) {
+
+            history.shift();
+
+        }
+
+    }
+
+    drag.bar.classList.remove("dragging");
+
+    drag = null;
+
+    commit();
+
+}
+
+$("sheet").addEventListener(
+
+    "pointerup",
+
+    finishDrag
+
+);
+
+$("sheet").addEventListener(
+
+    "pointercancel",
+
+    finishDrag
+
+);
+
+$("sheet").addEventListener(
+
+    "lostpointercapture",
+
+    event=>{
+
+        if(drag) finishDrag(event);
+
+    }
+
+);
+
+
+// =================================
+// キーボードでも進捗率変更可能
+// =================================
+
+$("sheet").addEventListener("keydown",event=>{
+
+    const knob = event.target.closest(
+
+        ".progress-knob"
+
+    );
+
+    if(!knob || drag) return;
+
+    const keys = [
+
+        "ArrowLeft",
+
+        "ArrowRight",
+
+        "Home",
+
+        "End"
+
+    ];
+
+    if(!keys.includes(event.key)) return;
+
+    event.preventDefault();
+
+    const bar = knob.closest(".bar");
+
+    const task = tasks.find(
+
+        t=>t.id===Number(bar.dataset.bar)
+
+    );
+
+    if(!task) return;
+
+    let p = task.p;
+
+    if(event.key==="Home") p=0;
+
+    else if(event.key==="End") p=100;
+
+    else {
+
+        const step = event.shiftKey?10:1;
+
+        p = clamp(
+
+            p+(event.key==="ArrowRight"
+
+                ?step:-step),
+
+            0,
+
+            100
+
+        );
+
+    }
+
+    if(p===task.p) return;
+
+    remember();
+
+    task.p = p;
+
+    selected = task.id;
+
+    const taskId = task.id;
+
+    commit();
+
+    const nextKnob = $("sheet").querySelector(
+
+        `[data-bar="${taskId}"] .progress-knob`
+
+    );
+
+    if(nextKnob) {
+
+        nextKnob.focus({
+
+            preventScroll:true
+
+        });
+
+    }
+
+});
+
+
+// =================================
+// 選択中タスクの操作
+// =================================
+
+function renderEditor() {
+
+    const t = tasks.find(
+
+        x=>x.id===selected
+
+    );
+
+    if(!t) {
+
+        $("editPanel").innerHTML = `
+
+            <button id="resetOnly" class="danger">
+
+                初期化
+
+            </button>
+
+        `;
+
+        $("resetOnly").onclick = resetTasks;
+
+        return;
+
+    }
+
+    $("editPanel").innerHTML = `
+
+        <div id="selectedInfo">
+
+            選択中：${esc(t.name)}
+
+            ／ ${t.e-t.s+1}日間
+
+            ／ 進捗 ${t.p}%
+
+        </div>
+
+        <div class="toolbar" style="margin-bottom:0">
+
+            <button class="primary" id="complete">
+
+                ✓ 完了にする
+
+            </button>
+
+            <button id="duplicate">
+
+                タスク複製
+
+            </button>
+
+            <button id="moveUp">
+
+                ↑ 上へ
+
+            </button>
+
+            <button id="moveDown">
+
+                ↓ 下へ
+
+            </button>
+
+            <button id="delete" class="danger">
+
+                タスク削除
+
+            </button>
+
+            <div class="spacer"></div>
+
+            <button id="reset" class="danger">
+
+                初期化
+
+            </button>
+
+        </div>
+
+    `;
+
+    $("complete").onclick = ()=>{
+
+        remember();
+
+        t.p=100;
+
+        commit();
+
+    };
+
+    $("duplicate").onclick = ()=>{
+
+        remember();
+
+        const copy = {
+
+            ...t,
+
+            id:nextId(),
+
+            name:t.name+"（コピー）"
+
+        };
+
+        tasks.push(copy);
+
+        selected=copy.id;
+
+        commit();
+
+    };
+
+    $("delete").onclick = ()=>{
+
+        if(!confirm(
+
+            t.name+" を削除しますか？"
+
+        )) return;
+
+        remember();
+
+        tasks=tasks.filter(
+
+            x=>x.id!==t.id
+
+        );
+
+        selected=tasks[0]?.id;
+
+        commit();
+
+    };
+
+    $("moveUp").onclick=()=>moveTask(-1);
+
+    $("moveDown").onclick=()=>moveTask(1);
+
+    $("reset").onclick=resetTasks;
+
+}
+
+
+// =================================
+// タスクの並び替え
+// =================================
+
+function moveTask(direction) {
+
+    const index=tasks.findIndex(
+
+        t=>t.id===selected
+
+    );
+
+    const target=index+direction;
+
+    if(
+
+        index<0 ||
+
+        target<0 ||
+
+        target>=tasks.length
+
+    ) return;
+
+    remember();
+
+    [tasks[index],tasks[target]]=
+
+        [tasks[target],tasks[index]];
+
+    commit();
+
+}
+
+
+// =================================
+// 初期化
+// =================================
+
+function resetTasks() {
+
+    if(!confirm(
+
+        "サンプル状態に戻しますか？"
+
+    )) return;
+
+    remember();
+
+    tasks=clone(initialTasks);
+
+    selected=3;
+
+    monthOffset=0;
+
+    clearFilter();
+
+    commit();
+
+}
+
+
+// =================================
+// タスク追加
+// =================================
+
+$("add").onclick=()=>{
+
+    remember();
+
+    const r=range();
+
+    const today=todayNum();
+
+    const start=
+
+        today>=r.start &&
+
+        today<r.start+r.count
+
+        ?today:r.start;
+
+    const t={
+
+        id:nextId(),
+
+        name:"新規タスク",
+
+        owner:"",
+
+        s:start,
+
+        e:start+4,
+
+        p:0
+
+    };
+
+    tasks.push(t);
+
+    selected=t.id;
+
+    clearFilter();
+
+    commit();
+
+    const input=$("sheet").querySelector(
+
+        `[data-row="${t.id}"] [data-field="name"]`
+
+    );
+
+    if(input) {
+
+        input.focus();
+
+        input.select();
+
+    }
+
+};
+
+
+// =================================
+// 月切替・拡大縮小
+// =================================
+
+$("prev").onclick=()=>{
+
+    monthOffset--;
+
+    render();
+
+};
+
+$("next").onclick=()=>{
+
+    monthOffset++;
+
+    render();
+
+};
+
+$("today").onclick=()=>{
+
+    const d=new Date();
+
+    const b=new Date(BASE);
+
+    monthOffset=
+
+        (d.getFullYear()-b.getUTCFullYear())*12+
+
+        d.getMonth()-b.getUTCMonth();
+
+    render();
+
+    $("scroll").scrollLeft=Math.max(
+
+        0,
+
+        (todayNum()-range().start-3)*dayWidth
+
+    );
+
+};
+
+$("month").onclick=$("today").onclick;
+
+$("zoom").onchange=event=>{
+
+    dayWidth=Number(event.target.value);
+
+    render();
+
+};
+
+window.addEventListener("resize",()=>{
+
+    if(drag) return;
+
+    const leftWidth=parseFloat(
+
+        getComputedStyle(document.documentElement)
+
+            .getPropertyValue("--left")
+
+    );
+
+    $("sheet").style.minWidth=
+
+        (leftWidth+range().count*dayWidth)+"px";
+
+});
+
+
+// =================================
+// 元に戻す
+// =================================
+
+$("undo").onclick=()=>{
+
+    if(!history.length) return;
+
+    tasks=history.pop();
+
+    if(!tasks.some(t=>t.id===selected)) {
+
+        selected=tasks[0]?.id;
+
+    }
+
+    commit();
+
+};
+
+
+// =================================
+// CSV出力
+// =================================
+
+function csvCell(value) {
+
+    let s=String(value);
+
+    // Excelの数式実行を防止
+
+    if(
+
+        typeof value==="string" &&
+
+        /^\s*[=+\-@]/.test(s)
+
+    ) {
+
+        s="'"+s;
+
+    }
+
+    return '"'+s.replace(/"/g,'""')+'"';
+
+}
+
+$("export").onclick=()=>{
+
+    const rows=[
+
+        [
+
+            "タスク名",
+
+            "担当者",
+
+            "開始日",
+
+            "終了日",
+
+            "進捗率"
+
+        ],
+
+        ...tasks.map(t=>[
+
+            t.name,
+
+            t.owner,
+
+            iso(t.s),
+
+            iso(t.e),
+
+            t.p
+
+        ])
+
+    ];
+
+    const csv="\uFEFF"+rows.map(
+
+        r=>r.map(csvCell).join(",")
+
+    ).join("\r\n");
+
+    const blob=new Blob(
+
+        [csv],
+
+        {type:"text/csv;charset=utf-8"}
+
+    );
+
+    const url=URL.createObjectURL(blob);
+
+    const a=document.createElement("a");
+
+    a.href=url;
+
+    a.download=
+
+        "生技のテストチャート_"+
+
+        new Date().toLocaleDateString("sv-SE")+
+
+        ".csv";
+
+    document.body.appendChild(a);
+
+    a.click();
+
+    a.remove();
+
+    setTimeout(()=>{
+
+        URL.revokeObjectURL(url);
+
+    },1000);
+
+};
+
+
+// =================================
+// CSV解析
+// =================================
+
+function parseCSV(text) {
+
+    text=text.replace(/^\uFEFF/,"");
+
+    let rows=[];
+
+    let row=[];
+
+    let field="";
+
+    let quoted=false;
+
+    for(let i=0;i<text.length;i++) {
+
+        const c=text[i];
+
+        if(c==='"') {
+
+            if(quoted && text[i+1]==='"') {
+
+                field+='"';
+
+                i++;
+
+            } else {
+
+                quoted=!quoted;
+
+            }
+
+        } else if(c==="," && !quoted) {
+
+            row.push(field);
+
+            field="";
+
+        } else if(
+
+            (c==="\n" || c==="\r") && !quoted
+
+        ) {
+
+            if(c==="\r" && text[i+1]==="\n") {
+
+                i++;
+
+            }
+
+            row.push(field);
+
+            if(row.some(v=>v.trim()!=="")) {
+
+                rows.push(row);
+
+            }
+
+            row=[];
+
+            field="";
+
+        } else {
+
+            field+=c;
+
+        }
+
+    }
+
+    if(quoted) {
+
+        throw new Error("CSVの形式が不正です");
+
+    }
+
+    row.push(field);
+
+    if(row.some(v=>v.trim()!=="")) {
+
+        rows.push(row);
+
+    }
+
+    return rows;
+
+}
+
+
+// =================================
+// CSV取り込み
+// =================================
+
+$("import").onclick=()=>{
+
+    $("csvFile").click();
+
+};
+
+$("csvFile").onchange=async event=>{
+
+    const file=event.target.files[0];
+
+    if(!file) return;
+
+    try {
+
+        const rows=parseCSV(await file.text());
+
+        const header=rows.shift();
+
+        if(
+
+            !header ||
+
+            header.slice(0,5).join(",")!==
+
+            "タスク名,担当者,開始日,終了日,進捗率"
+
+        ) {
+
+            throw new Error(
+
+                "CSVの列名が対応していません"
+
+            );
+
+        }
+
+        const imported=rows.map((r,i)=>{
+
+            const [
+
+                name,
+
+                owner,
+
+                start,
+
+                end,
+
+                progress
+
+            ]=r;
+
+            const p=Number(progress);
+
+            if(
+
+                r.length<5 ||
+
+                !name?.trim() ||
+
+                !validDate(start) ||
+
+                !validDate(end) ||
+
+                end<start ||
+
+                progress.trim()==="" ||
+
+                !Number.isFinite(p) ||
+
+                p<0 ||
+
+                p>100
+
+            ) {
+
+                throw new Error(
+
+                    (i+2)+"行目のデータが不正です"
+
+                );
+
+            }
+
+            return {
+
+                id:i+1,
+
+                name,
+
+                owner,
+
+                s:dayNum(start),
+
+                e:dayNum(end),
+
+                p:Math.round(p)
+
+            };
+
+        });
+
+        if(!confirm(
+
+            "現在のタスクを置き換えますか？"
+
+        )) return;
+
+        remember();
+
+        tasks=imported;
+
+        selected=tasks[0]?.id;
+
+        clearFilter();
+
+        if(tasks.length) {
+
+            const first=dateOf(
+
+                Math.min(...tasks.map(t=>t.s))
+
+            );
+
+            const b=new Date(BASE);
+
+            monthOffset=
+
+                (first.getUTCFullYear()-
+
+                    b.getUTCFullYear())*12+
+
+                first.getUTCMonth()-
+
+                    b.getUTCMonth();
+
+        }
+
+        commit();
+
+    } catch(error) {
+
+        alert(
+
+            "CSV取り込みエラー："+error.message
+
+        );
+
+    } finally {
+
+        event.target.value="";
+
+    }
+
+};
+
+
+// =================================
+// 初期起動
+// =================================
+
+load();
+
+if(!tasks.some(t=>t.id===selected)) {
+
+    selected=tasks[0]?.id;
+
+}
+
+render();
+
+</script>
+
+</body>
+</html>
